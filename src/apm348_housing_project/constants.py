@@ -19,8 +19,11 @@ DEPRECIATION_RATE = 0.01  # Annual depreciation rate of the house value
 
 ## Growth Parameters
 RISK_FREE_RATE = 0.02  # Risk-free rate for discounting future cash flows
-# STOCK_MARKET_RETURN = 0.07  # Expected annual return of the stock market
 HOUSE_APPRECIATION_RATE = 0.02  # Annual appreciation rate of the house value
+
+## Investment Returns
+SAVINGS_ACCOUNT_RATE = 0.01  # Annual return on a savings account
+STOCK_MARKET_RETURN = 0.07  # Expected annual return of the stock market
 
 ## Taxes
 PROPERTY_TAX_RATE = 0.01  # Annual property tax rate as a fraction of the house value
