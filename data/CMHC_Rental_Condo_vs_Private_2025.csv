@@ -1,0 +1,19 @@
+﻿Centre,Condo_Vacancy_2025_pct,Condo_Vacancy_Quality,Private_Vacancy_2025_pct,Private_Vacancy_Quality,Vacancy_Comparison,Condo_2BR_Rent_2025_CAD,Condo_Rent_Quality,Private_2BR_Rent_2025_CAD,Private_Rent_Quality,Rent_Comparison,Rental_Condo_Units_2025,Condo_Units_Quality,Private_Rental_Units_2025,Pct_Condos_Rented_2025,Pct_Quality
+Halifax CMA,2.5,b,2.7,a,,2465,b,1826,a,Δ,2290,a,62411,28.0,a
+Montréal CMA,2.1,b,2.9,a,Δ,1826,a,1346,a,Δ,51119,a,667266,21.9,a
+Ottawa-Gatineau CMA (Qué. part),1.0,a,3.8,c,Δ,1578,a,1460,a,Δ,2911,a,33553,27.4,a
+Québec CMA,0.6,a,2.4,a,Δ,1377,a,1277,a,Δ,5709,a,118693,15.5,a
+Hamilton CMA,1.2,a,3.6,a,Δ,2831,c,1656,a,Δ,7086,a,45428,31.0,a
+Kitchener-Cambridge-Waterloo CMA,0.8,a,4.1,b,Δ,2197,a,1832,a,Δ,5676,a,39993,31.7,a
+London CMA,0.2,a,4.0,a,Δ,2132,b,1651,a,Δ,3091,a,49202,35.7,a
+Ottawa-Gatineau CMA (Ont. part),0.6,a,3.0,b,Δ,2503,d,1926,a,Δ,11537,a,82160,29.7,a
+Toronto CMA,0.9,a,3.0,a,Δ,2891,a,2046,a,Δ,214083,a,336180,40.3,a
+Winnipeg CMA,1.1,a,2.8,a,Δ,1468,c,1571,a,Δ,4444,a,75154,22.1,a
+Regina CMA,1.3,a,2.7,a,Δ,1460,b,1473,a,,1731,d,14806,22.1,d
+Saskatoon CMA,0.8,a,3.3,a,Δ,1590,b,1548,a,Δ,3660,a,18171,28.4,a
+Calgary CMA,2.2,b,5.0,a,Δ,2030,b,1914,a,Δ,28522,a,62657,34.7,a
+Edmonton CMA,1.7,b,3.8,b,Δ,1655,b,1603,a,Δ,21329,a,90595,36.6,a
+Kelowna CMA,1.0,d,6.4,b,Δ,,,2118,a,,4660,a,10150,31.3,a
+Vancouver CMA,1.5,a,3.7,a,Δ,2900,b,2363,a,Δ,107192,a,127091,33.9,a
+Victoria CMA,0.3,a,3.3,a,Δ,2688,c,2120,a,Δ,8344,a,34143,27.1,a
+Total,1.3,a,3.2,a,Δ,2305,b,1636,a,Δ,482668,a,1867653,33.3,a

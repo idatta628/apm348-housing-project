@@ -1,0 +1,19 @@
+﻿Centre,Vacancy_2024_pct,Vacancy_2024_Quality,Vacancy_2025_pct,Vacancy_2025_Quality,Vacancy_Change,Rent_2BR_2024_CAD,Rent_2024_Quality,Rent_2BR_2025_CAD,Rent_2025_Quality,Rent_Change,Rental_Condo_Units_2024,Units_2024_Quality,Rental_Condo_Units_2025,Units_2025_Quality,Pct_Condos_Rented_2024,Pct_2024_Quality,Pct_Condos_Rented_2025,Pct_2025_Quality,Pct_Change
+Halifax CMA,0.5,a,2.5,b,↑,2334,c,2465,b,,2403,a,2290,a,29.4,a,28.0,a,
+Montréal CMA,1.4,a,2.1,b,↑,1724,a,1826,a,↑,49502,a,51119,a,21.7,a,21.9,a,
+Ottawa-Gatineau CMA (Qué. part),1.2,a,1.0,a,,,,1578,a,,2896,a,2911,a,27.2,a,27.4,a,
+Québec CMA,,,0.6,a,,1355,a,1377,a,,5818,a,5709,a,15.8,a,15.5,a,
+Hamilton CMA,1.8,c,1.2,a,,2509,c,2831,c,,6470,a,7086,a,28.8,a,31.0,a,
+Kitchener-Cambridge-Waterloo CMA,0.4,a,0.8,a,↑,2013,c,2197,a,,5435,a,5676,a,30.8,a,31.7,a,
+London CMA,0.2,a,0.2,a,,,,2132,b,,3256,a,3091,a,38.0,a,35.7,a,↓
+Ottawa-Gatineau CMA (Ont. part),0.5,a,0.6,a,,2170,c,2503,d,,10926,a,11537,a,28.8,a,29.7,a,
+Toronto CMA,0.7,a,0.9,a,↑,2924,a,2891,a,,207925,a,214083,a,40.6,a,40.3,a,
+Winnipeg CMA,1.2,a,1.1,a,,1445,b,1468,c,,4772,a,4444,a,23.9,a,22.1,a,↓
+Regina CMA,1.7,c,1.3,a,,1409,b,1460,b,,1875,d,1731,d,24.4,d,22.1,d,
+Saskatoon CMA,0.6,a,0.8,a,,1543,b,1590,b,,3844,a,3660,a,30.1,a,28.4,a,↓
+Calgary CMA,1.3,a,2.2,b,↑,1970,b,2030,b,,28844,a,28522,a,36.3,a,34.7,a,↓
+Edmonton CMA,2.1,b,1.7,b,,1466,b,1655,b,↑,19314,a,21329,a,33.4,a,36.6,a,↑
+Kelowna CMA,0.2,a,1.0,d,,,,,,,4886,a,4660,a,34.0,a,31.3,a,
+Vancouver CMA,0.8,a,1.5,a,↑,2827,b,2900,b,,101610,a,107192,a,33.3,a,33.9,a,
+Victoria CMA,0.1,b,0.3,a,,,,2688,c,,7972,a,8344,a,26.4,a,27.1,a,
+Total,0.9,a,1.3,a,↑,2199,b,2305,b,↑,466654,a,482668,a,33.1,a,33.3,a,
