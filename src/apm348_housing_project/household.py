@@ -1,7 +1,10 @@
+import warnings
 from collections.abc import Callable
 
 from apm348_housing_project import constants
 from apm348_housing_project.simulation_utils import (
+    mortgage_payment as calc_monthly_mortgage_payment,
+    principal as calc_mortgage_principal,
     property_tax,
     yearly_net_income_t,
 )
@@ -14,6 +17,8 @@ def fixed_allocation(**weights):
     mapping a cash-flow amount to {"savings": amount/2, "stocks": amount/2}.
     """
     total = sum(weights.values())
+    if total <= 0:
+        raise ValueError("Allocation weights must sum to a positive value")
 
     def allocate(amount):
         return {asset: amount * weight / total
@@ -23,7 +28,11 @@ def fixed_allocation(**weights):
 
 
 class Household:
-    """A base class for a household in the simulation."""
+    """A base class for a household in the simulation.
+
+    Income and miscellaneous expenses are annual amounts; subclasses
+    document their own housing cost units (e.g. monthly rent).
+    """
     income: float
     misc_expenses: float
     equity: float
@@ -44,6 +53,7 @@ class Household:
                               else {"savings": constants.SAVINGS_ACCOUNT_RATE})
         self.allocation_fn = (allocation_fn if allocation_fn is not None
                               else lambda amount: {"savings": amount})
+        self._missing_return_warned = set()
 
     @property
     def money(self):
@@ -69,7 +79,15 @@ class Household:
     def _apply_asset_returns(self):
         """Grow each asset balance by its annual return rate."""
         for asset, balance in self.assets.items():
-            self.assets[asset] = balance * (1 + self.asset_returns.get(asset, 0.0))
+            rate = self.asset_returns.get(asset)
+            if rate is None:
+                if asset not in self._missing_return_warned:
+                    warnings.warn(
+                        f"No return rate defined for asset '{asset}'; "
+                        "assuming 0%", stacklevel=2)
+                    self._missing_return_warned.add(asset)
+                rate = 0.0
+            self.assets[asset] = balance * (1 + rate)
 
     def total_wealth(self):
         """Total wealth: investments across asset classes plus housing equity."""
@@ -82,18 +100,29 @@ class Household:
 
         Mutates the household's state (income, expenses, assets, and
         subclass-specific state such as rent, house value, and mortgage).
-        Returns a list of total wealth values, one per year.
+        Each iteration computes cash flow from the start-of-year state,
+        allocates it, grows income/expenses, then advances the year
+        (asset returns, rent growth, house appreciation, amortization).
+        Returns a list of end-of-year total wealth values, one per year.
         """
         path = []
         for _ in range(n_years):
-            cash_flow = self.yearly_net_cash_flow(
+            ig, eg = self._year_growth_rates(
                 income_growth_rate, expenses_growth_rate)
+            cash_flow = self.yearly_net_cash_flow(ig, eg)
             self._allocate_cash_flow(cash_flow)
-            self.income *= (1 + income_growth_rate)
-            self.misc_expenses *= (1 + expenses_growth_rate)
+            self.income *= (1 + ig)
+            self.misc_expenses *= (1 + eg)
             self._advance_year()
             path.append(self.total_wealth())
         return path
+
+    def _year_growth_rates(self, income_growth_rate, expenses_growth_rate):
+        """Income/expense growth rates to apply this year.
+
+        Hook for stochastic subclasses; returns the inputs unchanged.
+        """
+        return income_growth_rate, expenses_growth_rate
 
     def _advance_year(self):
         """Update state by one year: asset returns plus subclass specifics."""
@@ -101,12 +130,16 @@ class Household:
 
 
 class Renter(Household):
-    """A class representing a renter household."""
+    """A class representing a renter household.
+
+    Rent is a monthly amount; income and expenses are annual.
+    """
     rent: float
     rent_growth_rate: float
 
-    def __init__(self, init_income, init_expenses, init_savings, rent,
-                 rent_growth_rate=0.0, **household_kwargs):
+    def __init__(self, init_income, init_expenses, init_savings=0.0,
+                 rent=constants.RENT, rent_growth_rate=0.0,
+                 **household_kwargs):
         super().__init__(init_income, init_expenses, init_savings,
                          **household_kwargs)
         self.rent = rent
@@ -115,13 +148,22 @@ class Renter(Household):
     def annual_housing_cost(self):
         return self.rent * 12
 
+    def _rent_growth_rate(self):
+        """Rent growth rate to apply this year (hook for stochastic draws)."""
+        return self.rent_growth_rate
+
     def _advance_year(self):
         super()._advance_year()
-        self.rent *= (1 + self.rent_growth_rate)
+        self.rent *= (1 + self._rent_growth_rate())
 
 
 class Owner(Household):
-    """A class representing a homeowner household."""
+    """A class representing a homeowner household.
+
+    Mortgage payment and utility costs are monthly amounts; income and
+    expenses are annual. Equity may be negative if the house value falls
+    below the remaining mortgage balance.
+    """
     house_value: float
     mortgage_payment: float
     utility_costs: float
@@ -131,26 +173,42 @@ class Owner(Household):
     payments_remaining: int
     house_appreciation_rate: float
 
-    def __init__(self, init_income, init_expenses, init_savings,
-                 house_value, mortgage_payment, utility_costs, property_tax_rate,
-                 mortgage_principal=None, mortgage_interest_rate=0.0,
-                 mortgage_years=30, house_appreciation_rate=0.0,
+    def __init__(self, init_income, init_expenses, init_savings=0.0,
+                 house_value=constants.INITIAL_HOUSE_PRICE,
+                 mortgage_payment=None, utility_costs=constants.UTILITY_COSTS,
+                 property_tax_rate=constants.PROPERTY_TAX_RATE,
+                 mortgage_principal=None,
+                 down_payment=constants.INITIAL_DOWN_PAYMENT,
+                 mortgage_interest_rate=constants.INTEREST_RATE,
+                 mortgage_years=30,
+                 house_appreciation_rate=constants.HOUSE_APPRECIATION_RATE,
                  **household_kwargs):
         super().__init__(init_income, init_expenses, init_savings,
                          **household_kwargs)
         self.house_value = house_value
-        self.mortgage_payment = mortgage_payment
         self.utility_costs = utility_costs
         self.property_tax_rate = property_tax_rate
-        self.principal_balance = (house_value if mortgage_principal is None
-                                  else mortgage_principal)
+        if mortgage_principal is None:
+            mortgage_principal = calc_mortgage_principal(
+                house_value, down_payment)
+        self.principal_balance = mortgage_principal
         self.monthly_interest_rate = mortgage_interest_rate / 12
         self.payments_remaining = mortgage_years * 12
+        if mortgage_payment is None:
+            mortgage_payment = (
+                calc_monthly_mortgage_payment(
+                    self.principal_balance, mortgage_interest_rate,
+                    mortgage_years)
+                if self.payments_remaining > 0 else 0.0)
+        self.mortgage_payment = mortgage_payment
         self.house_appreciation_rate = house_appreciation_rate
         self.equity = self.house_value - self.principal_balance
 
     def annual_housing_cost(self):
-        return (self.mortgage_payment * 12
+        mortgage = (self.mortgage_payment * 12
+                    if self.payments_remaining > 0 and self.principal_balance > 0
+                    else 0.0)
+        return (mortgage
                 + self.utility_costs * 12
                 + property_tax(self.house_value, self.property_tax_rate))
 
@@ -167,8 +225,12 @@ class Owner(Household):
             self.payments_remaining -= 1
         self.principal_balance = balance
 
+    def _house_appreciation_rate(self):
+        """House appreciation rate to apply this year (hook for stochastic draws)."""
+        return self.house_appreciation_rate
+
     def _advance_year(self):
         super()._advance_year()
-        self.house_value *= (1 + self.house_appreciation_rate)
+        self.house_value *= (1 + self._house_appreciation_rate())
         self._amortize_year()
         self.equity = self.house_value - self.principal_balance

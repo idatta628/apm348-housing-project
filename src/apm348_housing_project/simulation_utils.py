@@ -20,15 +20,14 @@ def house_val_t(init_house_price, house_appreciation_rate, t):
 
 def property_tax(house_value, property_tax_rate):
     """
-    Calculate the property tax at time t.
+    Calculate the property tax.
 
     Parameters:
-    - house_value: Value of the house at time t
+    - house_value: Value of the house
     - property_tax_rate: Annual property tax rate as a fraction of the house value
-    - t: Time in years
 
     Returns:
-    - Property tax at time t
+    - Property tax
     """
     return house_value * property_tax_rate
 

@@ -29,3 +29,18 @@ STOCK_MARKET_RETURN = 0.07  # Expected annual return of the stock market
 PROPERTY_TAX_RATE = 0.01  # Annual property tax rate as a fraction of the house value
 LAND_TRANSFER_TAX_RATE = 0.02  # One-time land transfer tax rate as a fraction of the house price
 
+## Stochastic Parameters
+# Volatility (std dev) of annual growth rates, drawn from normal distributions
+INCOME_GROWTH_VOL = 0.01  # Std dev of annual income growth around INCOME_GROWTH_RATE
+EXPENSES_GROWTH_VOL = 0.01  # Std dev of annual expense growth around EXPENSES_GROWTH_RATE
+RENT_GROWTH_RATE = 0.02  # Mean annual rent growth for stochastic renters
+RENT_GROWTH_VOL = 0.015  # Std dev of annual rent growth
+# House price appreciation: Student-t shocks (fat tails), df must exceed 2
+HOUSE_APPRECIATION_VOL = 0.05  # Std dev of annual house appreciation shocks
+HOUSE_APPRECIATION_T_DF = 5  # Degrees of freedom for the t-distribution
+# Mortgage interest rate drawn once at origination, around INTEREST_RATE
+MORTGAGE_RATE_VOL = 0.01  # Std dev of the origination mortgage rate
+# Asset return volatility for stochastic asset classes
+STOCK_RETURN_VOL = 0.15  # Std dev of annual stock returns around STOCK_MARKET_RETURN
+STOCK_RETURN_T_DF = 5  # Degrees of freedom for stock return t-distribution
+
