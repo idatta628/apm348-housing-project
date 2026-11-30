@@ -42,10 +42,14 @@ class Household:
 
     def __init__(self, init_income, init_expenses, init_savings=0.0,
                  init_equity=0.0, init_assets=None,
-                 asset_returns=None, allocation_fn=None):
+                 asset_returns=None, allocation_fn=None,
+                 init_debt=0.0,
+                 debt_interest_rate=constants.RISK_FREE_RATE):
         self.income = init_income
         self.misc_expenses = init_expenses
         self.equity = init_equity
+        self.debt = init_debt
+        self.debt_interest_rate = debt_interest_rate
         self.assets = {"savings": init_savings}
         if init_assets:
             self.assets.update(init_assets)
@@ -54,6 +58,7 @@ class Household:
         self.allocation_fn = (allocation_fn if allocation_fn is not None
                               else lambda amount: {"savings": amount})
         self._missing_return_warned = set()
+        self.wealth_history = []
 
     @property
     def money(self):
@@ -76,6 +81,28 @@ class Household:
         for asset, value in self.allocation_fn(amount).items():
             self.assets[asset] = self.assets.get(asset, 0.0) + value
 
+    def _apply_cash_flow(self, amount):
+        """Route a cash-flow amount through assets and debt.
+
+        Surpluses first repay outstanding debt, then are allocated to
+        asset classes. Deficits draw down assets via allocation_fn
+        (floored at zero per asset); any uncovered shortfall accrues
+        as debt.
+        """
+        if amount >= 0:
+            repay = min(amount, self.debt)
+            self.debt -= repay
+            self._allocate_cash_flow(amount - repay)
+            return
+        unmet = 0.0
+        for asset, value in self.allocation_fn(amount).items():
+            reduction = min(max(-value, 0.0),
+                            max(self.assets.get(asset, 0.0), 0.0))
+            if asset in self.assets:
+                self.assets[asset] -= reduction
+            unmet += value + reduction
+        self.debt -= unmet
+
     def _apply_asset_returns(self):
         """Grow each asset balance by its annual return rate."""
         for asset, balance in self.assets.items():
@@ -90,8 +117,8 @@ class Household:
             self.assets[asset] = balance * (1 + rate)
 
     def total_wealth(self):
-        """Total wealth: investments across asset classes plus housing equity."""
-        return self.money + self.equity
+        """Total wealth: assets plus housing equity, minus outstanding debt."""
+        return self.money + self.equity - self.debt
 
     def wealth_path(self, n_years,
                     income_growth_rate=constants.INCOME_GROWTH_RATE,
@@ -104,17 +131,22 @@ class Household:
         allocates it, grows income/expenses, then advances the year
         (asset returns, rent growth, house appreciation, amortization).
         Returns a list of end-of-year total wealth values, one per year.
+        Also records (total_wealth, money, equity) per year in
+        self.wealth_history.
         """
         path = []
+        self.wealth_history = []
         for _ in range(n_years):
             ig, eg = self._year_growth_rates(
                 income_growth_rate, expenses_growth_rate)
             cash_flow = self.yearly_net_cash_flow(ig, eg)
-            self._allocate_cash_flow(cash_flow)
+            self._apply_cash_flow(cash_flow)
             self.income *= (1 + ig)
             self.misc_expenses *= (1 + eg)
             self._advance_year()
-            path.append(self.total_wealth())
+            wealth = self.total_wealth()
+            path.append(wealth)
+            self.wealth_history.append((wealth, self.money, self.equity))
         return path
 
     def _year_growth_rates(self, income_growth_rate, expenses_growth_rate):
@@ -125,7 +157,8 @@ class Household:
         return income_growth_rate, expenses_growth_rate
 
     def _advance_year(self):
-        """Update state by one year: asset returns plus subclass specifics."""
+        """Update state by one year: debt interest, asset returns, subclass specifics."""
+        self.debt *= (1 + self.debt_interest_rate)
         self._apply_asset_returns()
 
 
@@ -163,6 +196,9 @@ class Owner(Household):
     Mortgage payment and utility costs are monthly amounts; income and
     expenses are annual. Equity may be negative if the house value falls
     below the remaining mortgage balance.
+
+    At purchase, the down payment and land transfer tax are deducted from
+    savings; savings may go negative, which acts like debt.
     """
     house_value: float
     mortgage_payment: float
@@ -179,6 +215,7 @@ class Owner(Household):
                  property_tax_rate=constants.PROPERTY_TAX_RATE,
                  mortgage_principal=None,
                  down_payment=constants.INITIAL_DOWN_PAYMENT,
+                 land_transfer_tax_rate=constants.LAND_TRANSFER_TAX_RATE,
                  mortgage_interest_rate=constants.INTEREST_RATE,
                  mortgage_years=30,
                  house_appreciation_rate=constants.HOUSE_APPRECIATION_RATE,
@@ -202,6 +239,14 @@ class Owner(Household):
                 if self.payments_remaining > 0 else 0.0)
         self.mortgage_payment = mortgage_payment
         self.house_appreciation_rate = house_appreciation_rate
+        # Upfront purchase costs: down payment plus one-time land transfer tax.
+        # Deducted from savings so total wealth doesn't count the equity twice.
+        self.purchase_costs = ((house_value - self.principal_balance)
+                               + house_value * land_transfer_tax_rate)
+        self.assets["savings"] -= self.purchase_costs
+        if self.assets["savings"] < 0:
+            self.debt += -self.assets["savings"]
+            self.assets["savings"] = 0.0
         self.equity = self.house_value - self.principal_balance
 
     def annual_housing_cost(self):
